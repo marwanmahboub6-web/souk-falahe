@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Souk Falah Ultimate</title>
+<style>
+* {margin:0; padding:0; font-family:'Segoe UI', Tahoma, Arial, sans-serif; box-sizing:border-box;}
+body {background: linear-gradient(135deg, #f4f6f8, #e8f5e8); min-height:100vh;}
+
+/* LOGIN */
+#login {position:fixed; inset:0; background:linear-gradient(135deg, #1b8f3a, #0f5a24); display:flex; flex-direction:column; justify-content:center; align-items:center; color:white; transition:all .3s ease;}
+#login h2 {font-size:2rem; margin-bottom:2rem;}
+#login input, #login select {padding:12px; margin:8px; width:90%; max-width:280px; border:none; border-radius:8px; font-size:1rem;}
+#login button {padding:12px; width:90%; max-width:280px; border:none; background:#000; color:white; cursor:pointer; border-radius:8px; font-size:1rem; transition:background .3s;}
+#login button:hover {background:#333;}
+
+/* HEADER */
+header {background:#1b8f3a; color:white; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 2px 10px rgba(0,0,0,0.1);}
+#hello {font-weight:bold;}
+#cartCount {background:#ff4444; color:white; padding:4px 8px; border-radius:50%; font-weight:bold;}
+
+/* NAV */
+nav {display:flex; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+nav button {flex:1; padding:15px; border:none; background:#f0f0f0; cursor:pointer; transition:all .3s; font-size:1rem;}
+nav button:hover {background:#e0e0e0;}
+nav button.active {background:#1b8f3a; color:white;}
+
+/* CONTAINER */
+.container {padding:20px; max-width:1200px; margin:0 auto;}
+
+/* CARD */
+.card {background:white; margin:15px auto; padding:20px; width:90%; max-width:400px; border-radius:15px; box-shadow:0 5px 15px rgba(0,0,0,0.1); transition:transform .3s;}
+.card:hover {transform:translateY(-5px);}
+
+/* BUTTONS */
+button {cursor:pointer; border:none; border-radius:8px; padding:10px 20px; font-weight:bold; transition:all .3s;}
+.buy {background:#2563eb; color:white;}
+.buy:hover {background:#1d4ed8;}
+.del {background:#dc2626; color:white;}
+.del:hover {background:#b91c1c;}
+.add {background:#16a34a; color:white;}
+.add:hover {background:#15803d;}
+.checkout {background:#eab308; color:#000; font-weight:bold; width:100%; padding:15px; font-size:1.1rem;}
+
+/* HIDDEN */
+.hidden {display:none !important;}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  nav {flex-wrap:wrap;}
+  nav button {flex:1 1 50%;}
+  .container {padding:10px;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <h2>🌾 سوق فلاح النهائي</h2>
+  <input id="user" placeholder="الاسم الكامل">
+  <select id="role">
+    <option value="buyer">مشتري</option>
+    <option value="farmer">فلاح</option>
+  </select>
+  <button onclick="enter()">دخول</button>
+</div>
+
+<!-- HEADER -->
+<header id="header" class="hidden">
+  <span id="hello"></span>
+  <span>🛒 <span id="cartCount">0</span></span>
+</header>
+
+<!-- NAV -->
+<nav id="nav" class="hidden">
+  <button class="active" onclick="show('market')">السوق</button>
+  <button onclick="show('cart')">السلة</button>
+  <button onclick="show('orders')">الطلبات</button>
+  <button onclick="show('chat')">💬 الدردشة</button>
+  <button onclick="show('dash')">📊 لوحة التحكم</button>
+  <button id="adminTab" onclick="show('admin')">➕ إضافة منتج</button>
+</nav>
+
+<div class="container hidden" id="app">
+
+<!-- MARKET -->
+<div id="market"></div>
+
+<!-- CART -->
+<div id="cart" class="hidden">
+  <div id="cartItems"></div>
+  <button class="checkout" onclick="checkout()">تأكيد الطلب</button>
+</div>
+
+<!-- ORDERS -->
+<div id="orders" class="hidden"></div>
+
+<!-- CHAT -->
+<div id="chat" class="hidden">
+  <div class="card">
+    <h3>💬 الدردشة العامة</h3>
+    <div id="msgs" style="max-height:300px; overflow-y:auto; margin-bottom:15px;"></div>
+    <input id="msg" placeholder="اكتب رسالتك...">
+    <button class="add" onclick="sendMsg()">إرسال</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dash" class="hidden">
+  <div class="card">
+    <h3>📊 لوحة التحكم</h3>
+    <p>عدد المنتجات: <span id="pCount">0</span></p>
+    <p>عدد الطلبات: <span id="oCount">0</span></p>
+    <p>إجمالي المبيعات: <span id="sales">0</span> درهم</p>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hidden">
+  <div class="card">
+    <h3>➕ إضافة منتج جديد</h3>
+    <input id="name" placeholder="اسم المنتج">
+    <input id="price" type="number" placeholder="السعر (درهم)" min="0">
+    <input id="qty" type="number" placeholder="الكمية المتوفرة" min="0">
+    <button class="add" onclick="add()">إضافة المنتج</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+let user = {};
+let products = [
+  {name: 'طماطم طازجة', price: 5, qty: 50},
+  {name: 'خيار', price: 3, qty: 30},
+  {name: 'بطاطس', price: 4, qty: 40},
+  {name: 'فلفل أحمر', price: 8, qty: 20}
+];
+let cart = [];
+let orders = [];
+let chat = [];
+
+function enter() {
+  const name = document.getElementById('user').value.trim();
+  const role = document.getElementById('role').value;
+  if (!name) { alert('يرجى إدخال الاسم'); return; }
+  
+  user.name = name;
+  user.role = role;
+  
+  document.getElementById('login').classList.add('hidden');
+  document.getElementById('header').classList.remove('hidden');
+  document.getElementById('nav').classList.remove('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  
+  if (role === 'buyer') {
+    document.getElementById('adminTab').classList.add('hidden');
+  }
+  
+  document.getElementById('hello').innerText = `مرحباً 👋 ${name}`;
+  render();
+}
+
+function show(tab) {
+  document.querySelectorAll('#app > div').forEach(div => div.classList.add('hidden'));
+  document.getElementById(tab).classList.remove('hidden');
+  document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+  render();
+}
+
+function add() {
+  const n = document.getElementById('name').value.trim();
+  const p = document.getElementById('price').value;
+  const q = document.getElementById('qty').value;
+  
+  if (!n || !p || !q) {
+    alert('املأ جميع المعلومات');
+    return;
+  }
+  
+  products.push({name: n, price: Number(p), qty: Number(q)});
+  document.getElementById('name').value = '';
+  document.getElementById('price').value = '';
+  document.getElementById('qty').value = '';
+  render();
+}
+
+function buy(i) {
+  if (products[i].qty > 0) {
+    products[i].qty--;
+    cart.push({id: i, name: products[i].name, price: products[i].price});
+    render();
+  } else {
+    alert('غير متوفر');
+  }
+}
+
+function delCart(index) {
+  cart.splice(index, 1);
+  render();
+}
+
+function checkout() {
+  if (cart.length === 0) { alert('السلة فارغة'); return; }
+  
+  const total = cart.reduce((sum, item) => sum + item.price, 0);
+  orders.push({
+    user: user.name,
+    items: [...cart],
+    total: total,
+    date: new Date().toLocaleString('ar-SA')
+  });
+  
+  cart = [];
+  render();
+  alert(`تم تأكيد الطلب بنجاح! المجموع: ${total} درهم`);
+}
+
+function sendMsg() {
+  const m = document.getElementById('msg').value.trim();
+  if (!m) return;
+  
+  chat.push({user: user.name, text: m, time: new Date().toLocaleTimeString('ar-SA')});
+  document.getElementById('msg').value = '';
+  render();
+}
+
+function render() {
+  // Market
+  const market = document.getElementById('market');
+  market.innerHTML = products.map((p, i) => `
+    <div class="card">
+      <h3>${p.name}</h3>
+      <p>💰 ${p.price} درهم</p>
+      <p>📦 متبقي: ${p.qty}</p>
+      <button class="buy" onclick="buy(${i})">شراء</button>
+    </div>
+  `).join('');
+
+  // Cart
+  const cartItems = document.getElementById('cartItems');
+  if (cartItems) {
+    const total = cart.reduce((sum, item) => sum + item.price, 0);
+    cartItems.innerHTML = cart.map((c, index) => `
+      <div class="card">
+        <h4>${c.name}</h4>
+        <p>${c.price} درهم</p>
+        <button class="del" onclick="delCart(${index})">حذف</button>
+      </div>
+    `).join('') + `<div style="margin-top:15px;"><strong>المجموع: ${total} درهم</strong></div>`;
+  }
+  document.getElementById('cartCount').innerText = cart.length;
+
+  // Orders
+  const ordersDiv = document.getElementById('orders');
+  ordersDiv.innerHTML = orders.map(o => `
+    <div class="card">
+      <p>👤 ${o.user}</p>
+      <p>🕒 ${o.date}</p>
+      <p>📦 ${o.items.length} عنصر - ${o.total} درهم</p>
+    </div>
+  `).join('');
+
+  // Chat
+  const msgs = document.getElementById('msgs');
+  msgs.innerHTML = chat.map(m => `
+    <div class="card">
+      <strong>${m.user}:</strong> ${m.text} <small>${m.time}</small>
+    </div>
+  `).join('');
+
+  // Dashboard
+  document.getElementById('pCount').innerText = products.length;
+  document.getElementById('oCount').innerText = orders.length;
+  const totalSales = orders.reduce((sum, o) => sum + o.total, 0);
+  document.getElementById('sales').innerText = totalSales;
+}
+</script>
+</body>
+</html>
